@@ -63,6 +63,9 @@
 
   /* ---------- Cards / layout ---------- */
   .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+  .grid>*{min-width:0}
+  .sample-row{min-width:0}
+  textarea{min-width:0}
   .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
   .card h2,.section h2{font-size:15px;font-weight:600;margin:0 0 16px;display:flex;align-items:center;gap:10px}
   .step{
@@ -217,9 +220,9 @@
 <div class="wrap">
   <header class="hero">
     <h1>Paste the message.<br>See the <span class="red">scam tactics</span> inside it.</h1>
-    <p>Crypto scams rarely announce themselves — they borrow urgency, authority and greed,
-    one phrase at a time. RedFlag marks <strong>exactly which phrases match known scam
-    tactics</strong> and explains each one in plain English. Nothing you paste leaves this page.</p>
+    <p>Got a suspicious crypto message? Paste it below and get a <strong>0–100 risk score</strong>,
+    with every scam phrase highlighted and explained in plain English.
+    A sample is already loaded so you can see how it works. Nothing you paste leaves this page.</p>
   </header>
 
   <main id="checker">
@@ -933,6 +936,10 @@ SAMPLES.forEach(function (s) {
   });
   sampleList.appendChild(b);
 });
+// Preload the first sample so the verdict is visible on arrival.
+input.value = SAMPLES[0].text;
+updateCount();
+runCheck();
 </script>
 </body>
 </html>
