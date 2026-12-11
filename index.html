@@ -6,296 +6,175 @@
 <title>RedFlag — Crypto Scam Message Checker</title>
 <meta name="description" content="Paste a suspicious crypto message and see exactly which phrases look like a scam, and why. Runs entirely in your browser.">
 <style>
-  :root{
-    --bg:#ffffff;
-    --bg-soft:#f8f9fa;
-    --ink:#202124;
-    --ink-soft:#3c4043;
-    --muted:#5f6368;
-    --line:#dadce0;
-    --primary:#1a73e8;
-    --primary-dark:#1765cc;
-    --primary-soft:#e8f0fe;
-    --red:#d93025;
-    --red-soft:#fce8e6;
-    --amber:#b06000;
-    --amber-soft:#fef7e0;
-    --green:#137333;
-    --green-soft:#e6f4ea;
-    --radius:16px;
-    --shadow:0 1px 2px rgba(60,64,67,.15),0 1px 6px rgba(60,64,67,.1);
-    --shadow-lg:0 2px 6px rgba(60,64,67,.15),0 8px 28px rgba(60,64,67,.14);
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
-  a{color:var(--primary);text-decoration:none}
-  a:hover{text-decoration:underline}
-
-  /* ---------- Top bar ---------- */
-  .topbar{
-    position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);
-    border-bottom:1px solid var(--line);
-  }
-  .topbar-inner{max-width:1120px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:28px}
-  .wordmark{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
-  .wordmark:hover{text-decoration:none}
-  .wordmark .red{color:var(--red)}
-  .topnav{display:flex;gap:22px;margin-left:auto;font-size:14px}
-  .topnav a{color:var(--ink-soft)}
-  .topnav a:hover{color:var(--ink);text-decoration:none}
-  .privacy-pill{
-    font-size:12px;font-weight:500;color:var(--green);background:var(--green-soft);
-    border-radius:999px;padding:5px 12px;white-space:nowrap;
-  }
-  @media (max-width:680px){.topnav{display:none}.privacy-pill{margin-left:auto}}
-
-  .wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
-
-  /* ---------- Hero ---------- */
-  .hero{text-align:center;padding:56px 0 36px;max-width:760px;margin:0 auto}
-  .hero h1{font-size:clamp(36px,6vw,56px);font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
-  .hero h1 .red{color:var(--red)}
-  .hero p{font-size:18px;color:var(--muted);margin:18px auto 0;max-width:640px}
-  .hero p strong{color:var(--ink-soft)}
-
-  /* ---------- Cards / layout ---------- */
-  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
-  .grid>*{min-width:0}
-  .sample-row{min-width:0}
-  textarea{min-width:0}
-  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
-  .card h2,.section h2{font-size:15px;font-weight:600;margin:0 0 16px;display:flex;align-items:center;gap:10px}
-  .step{
-    display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
-    border-radius:50%;background:var(--primary-soft);color:var(--primary);
-    font-size:13px;font-weight:700;flex:0 0 auto;
-  }
-  label.field{display:block;font-size:14px;color:var(--ink-soft);margin-bottom:8px}
-  textarea{
-    width:100%;min-height:200px;resize:vertical;background:#fff;
-    border:1px solid var(--line);border-radius:12px;padding:16px;
-    font:15px/1.6 var(--sans);color:var(--ink);transition:border-color .15s,box-shadow .15s;
-  }
-  textarea:hover{border-color:#bdc1c6}
-  textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
-  textarea::placeholder{color:#80868b}
-  .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
-  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
-  button{font:500 15px var(--sans);cursor:pointer;border-radius:999px;padding:11px 24px;border:1px solid transparent;transition:background .15s,box-shadow .15s}
-  button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-  .btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow)}
-  .btn-primary:hover{background:var(--primary-dark);box-shadow:var(--shadow-lg)}
-  .btn-text{background:transparent;color:var(--primary);padding:11px 14px}
-  .btn-text:hover{background:var(--primary-soft)}
-  .btn-text:disabled{color:#9aa0a6;cursor:default;background:transparent}
-  .hint{font-size:13px;color:var(--muted);margin-top:14px}
-  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;padding:1px 5px;border-radius:4px;background:var(--bg-soft)}
-
-  /* ---------- Samples as message list ---------- */
-  .samples{margin-top:28px}
-  .samples h3{font-size:14px;font-weight:600;margin:0 0 4px}
-  .samples .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
-  .sample-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .sample-row{
-    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
-    background:#fff;border:none;border-bottom:1px solid #eef0f2;border-radius:0;
-    padding:12px 16px;font-size:14px;color:var(--ink);
-  }
-  .sample-row:last-child{border-bottom:none}
-  .sample-row:hover{background:var(--bg-soft)}
-  .avatar{
-    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-size:13px;font-weight:600;color:#fff;
-  }
-  .av-high{background:#c5221f}.av-med{background:#e37400}.av-low{background:#188038}
-  .sample-main{flex:1;min-width:0}
-  .sample-name{font-weight:500;display:block}
-  .sample-snippet{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sample-tag{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
-  .tag-high{color:var(--red)}.tag-med{color:var(--amber)}.tag-low{color:var(--green)}
-
-  /* ---------- Verdict / security panel ---------- */
-  .verdict-empty{color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px;padding:36px 24px;text-align:center;background:var(--bg-soft)}
-  .score-flex{display:flex;gap:24px;align-items:center}
-  .ring-wrap{position:relative;width:132px;height:132px;flex:0 0 auto}
-  .ring-wrap svg{transform:rotate(-90deg)}
-  .ring-bg{fill:none;stroke:#e8eaed;stroke-width:11}
-  .ring-fg{fill:none;stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
-  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .ring-score{font-size:40px;font-weight:600;line-height:1}
-  .ring-of{font-size:12px;color:var(--muted);margin-top:2px}
-  .band-high{color:var(--red)} .band-med{color:var(--amber)} .band-low{color:var(--green)}
-  .stroke-high{stroke:var(--red)} .stroke-med{stroke:#f29900} .stroke-low{stroke:#188038}
-  .verdict-word{font-size:22px;font-weight:600;line-height:1.25}
-  .flag-count{font-size:13px;color:var(--muted);margin-top:6px}
-  .verdict-text{color:var(--ink-soft);margin:18px 0 0;font-size:15px}
-  .verdict-text strong{color:var(--ink)}
-  .next{margin-top:24px;border-top:1px solid #eef0f2;padding-top:20px}
-  .next h3{font-size:15px;font-weight:600;margin:0 0 12px}
-  .next ul{margin:0;padding:0;list-style:none}
-  .next li{padding:8px 0 8px 34px;position:relative;font-size:14px;color:var(--ink-soft);border-bottom:1px solid #f1f3f4}
-  .next li:last-child{border-bottom:none}
-  .next li::before{
-    content:"";position:absolute;left:2px;top:11px;width:18px;height:18px;border-radius:50%;
-    background:var(--green-soft);
-  }
-  .next li::after{
-    content:"";position:absolute;left:8px;top:15px;width:5px;height:9px;
-    border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(42deg);
-  }
-
-  /* ---------- Evidence & flags ---------- */
-  .section{margin-top:40px}
-  .highlight-box{
-    background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
-    padding:24px 28px;font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;
-  }
-  mark{padding:1px 4px;border-radius:4px;color:inherit}
-  mark.sev-critical{background:#f6c9c5;box-shadow:inset 0 -2px 0 var(--red)}
-  mark.sev-high{background:var(--red-soft);box-shadow:inset 0 -2px 0 #e5736b}
-  mark.sev-med{background:var(--amber-soft);box-shadow:inset 0 -2px 0 #f2b84b}
-  .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
-  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-  .legend .l-crit::before{background:#f6c9c5;box-shadow:inset 0 -2px 0 var(--red)}
-  .legend .l-high::before{background:var(--red-soft);box-shadow:inset 0 -2px 0 #e5736b}
-  .legend .l-med::before{background:var(--amber-soft);box-shadow:inset 0 -2px 0 #f2b84b}
-
-  .flags{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .flag{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
-  .flag-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-  .flag h3{font-size:16px;font-weight:600;margin:0;line-height:1.35}
-  .weight{font-size:12px;font-weight:600;color:var(--red);background:var(--red-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
-  .flag p{margin:8px 0 12px;font-size:14px;color:var(--ink-soft)}
-  .flag .detail{font-size:13px;color:var(--ink-soft);background:var(--bg-soft);border-radius:8px;padding:8px 12px;margin:0 0 8px}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{font-family:var(--mono);font-size:12px;background:var(--bg-soft);border:1px solid var(--line);padding:3px 9px;border-radius:999px;word-break:break-all}
-  .no-flags{border:1px solid #ceead6;background:var(--green-soft);border-radius:var(--radius);padding:20px 24px;font-size:15px;color:var(--ink-soft)}
-  .no-flags strong{color:var(--green)}
-
-  /* ---------- Notes / footer ---------- */
-  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
-  .note{background:var(--bg-soft);border:1px solid #eef0f2;border-radius:var(--radius);padding:24px}
-  .note h3{font-size:16px;font-weight:600;margin:0 0 8px}
-  .note p{margin:0;font-size:14px;color:var(--ink-soft)}
-  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-
-  .fade-in{animation:fade .4s ease both}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-  @media (max-width:860px){
-    .grid{grid-template-columns:1fr}
-    .flags{grid-template-columns:1fr}
-    .notes{grid-template-columns:1fr}
-    .card{padding:22px 20px}
-    .score-flex{flex-direction:column;text-align:center}
-    .hero{padding:40px 0 28px}
-  }
+*{box-sizing:border-box}
+:root{--text:#1f2328;--muted:#59636e;--border:#d8dee4;--panel:#f6f8fa;--red:#d1242f;--orange:#bc4c00;--amber:#9a6700;--green:#1a7f37;--blue:#0969da}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.5;color:var(--text);background:#fff}
+.topbar{border-bottom:1px solid var(--border)}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.wordmark{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;color:var(--text);text-decoration:none;letter-spacing:-.02em}
+.wordmark .red{color:var(--red)}
+.privacy{color:var(--green);font-weight:600;font-size:16px;white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 64px}
+.hero{padding:40px 0 28px}
+.hero h1{font-size:44px;line-height:1.12;letter-spacing:-.025em;margin:0 0 12px;font-weight:700}
+.hero h1 .red{color:var(--red)}
+.hero p{font-size:19px;color:var(--muted);margin:0;max-width:720px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.grid>*{min-width:0}
+.card{border:1px solid var(--border);border-radius:16px;padding:28px;background:#fff}
+.card h2{font-size:20px;margin:0 0 16px;letter-spacing:-.01em}
+textarea{width:100%;min-width:0;min-height:190px;resize:vertical;font:inherit;font-size:17px;line-height:1.55;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text)}
+textarea:focus{outline:2px solid var(--blue);outline-offset:1px;background:#fff}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);margin:10px 0 16px}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-primary{font:inherit;font-size:17px;font-weight:600;color:#fff;background:var(--red);border:1px solid var(--red);border-radius:999px;padding:12px 26px;cursor:pointer}
+.btn-primary:hover{background:#b01e28}
+.btn-text{font:inherit;font-size:16px;font-weight:600;color:var(--blue);background:none;border:none;cursor:pointer;padding:10px 6px}
+.btn-text:disabled{color:var(--muted);cursor:default}
+.samples{margin-top:24px}
+.samples h3{font-size:18px;margin:0 0 12px}
+.sample-list{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sample-row{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;font:inherit;background:#fff;border:none;border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:13px 16px;cursor:pointer;color:var(--text)}
+.sample-row:last-child{border-bottom:none}
+.sample-row:hover{background:var(--panel)}
+.sample-row.active{background:#fff1f1}
+.sample-main{flex:1;min-width:0}
+.sample-name{display:block;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sample-snippet{display:block;color:var(--muted);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:16px;font-weight:600;white-space:nowrap}
+.tag-high{color:var(--red)}.tag-med{color:var(--amber)}.tag-low{color:var(--green)}
+.verdict-card{text-align:center;padding:36px 28px 30px}
+.ring-wrap{position:relative;width:240px;height:240px;margin:0 auto}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:#eaeef2;stroke-width:16}
+.ring-fg{fill:none;stroke-width:16;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)}
+.stroke-high{stroke:var(--red)}.stroke-med{stroke:#d4a017}.stroke-low{stroke:var(--green)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-score{font-size:84px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.ring-of{font-size:17px;color:var(--muted);margin-top:6px}
+.band-high{color:var(--red)}.band-med{color:var(--amber)}.band-low{color:var(--green)}
+.verdict-word{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:20px 0 8px;line-height:1.2}
+.verdict-line{font-size:18px;color:var(--muted);margin:0 auto;max-width:440px}
+.flag-count{font-size:17px;font-weight:600;margin:16px 0 0}
+.chart-card{margin-top:24px}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.chart-head h2{margin:0}
+.chart-head p{margin:0;color:var(--muted);font-size:16px}
+.chart{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;row-gap:14px}
+.chart>*{min-width:0}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.bar-label{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-pts{font-size:16px;font-weight:700}
+.bar-track{grid-column:1/-1;height:12px;border-radius:6px;background:#eaeef2;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;width:0;transition:width .9s cubic-bezier(.22,1,.36,1)}
+.fill-critical{background:var(--red)}.fill-high{background:var(--orange)}.fill-med{background:#d4a017}
+.bar-why{grid-column:1/-1;font-size:16px;color:var(--muted);margin:0}
+.bar-row.miss .bar-label{color:#8b949e;font-weight:400}
+.bar-row.miss .bar-pts{color:#8b949e;font-weight:400}
+details.fold{margin-top:24px;border:1px solid var(--border);border-radius:16px;background:#fff}
+details.fold summary{font-size:19px;font-weight:700;padding:22px 28px;cursor:pointer;letter-spacing:-.01em}
+.fold-body{padding:0 28px 28px}
+.fold-body h3{font-size:18px;margin:28px 0 12px}
+.fold-body h3:first-child{margin-top:4px}
+.highlight-box{font-size:17px;line-height:1.7;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;white-space:pre-wrap;word-break:break-word}
+mark{padding:1px 3px;border-radius:4px;color:inherit}
+mark.sev-critical{background:#ffd7d5}mark.sev-high{background:#ffe1c2}mark.sev-med{background:#fff3b0}
+.legend{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px;color:var(--muted)}
+.flag{border-top:1px solid var(--border);padding:18px 0}
+.flag-head{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.flag h4{font-size:17px;margin:0}
+.weight{font-weight:700;color:var(--red);white-space:nowrap}
+.flag p{margin:8px 0 0;color:#3d444d;font-size:16px}
+.chips{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:16px}
+.next ul{margin:0;padding-left:22px}
+.next li{margin:8px 0;font-size:16px}
+.notes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:24px}
+.note{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px}
+.note h3{font-size:18px;margin:0 0 8px}
+.note p{margin:0;color:#3d444d;font-size:16px}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted)}
+.verdict-empty{font-size:18px;color:var(--muted);padding:60px 0}
+@media(max-width:860px){
+ .grid,.chart,.notes{grid-template-columns:1fr}
+ .sample-list{grid-template-columns:1fr}
+ .hero{padding:28px 0 20px}.hero h1{font-size:34px}.hero p{font-size:18px}
+ .card{padding:22px}.verdict-card{padding:28px 20px 24px}
+ .ring-wrap{width:210px;height:210px}.ring-score{font-size:72px}
+ .verdict-word{font-size:26px}
+ .wrap{padding:0 16px 48px}.topbar-inner{padding:12px 16px}
+ details.fold summary{padding:20px}.fold-body{padding:0 20px 22px}
+}
 </style>
 </head>
-<body>
 
-<div class="topbar">
-  <div class="topbar-inner">
-    <a class="wordmark" href="#" aria-label="RedFlag home">
-      <svg width="20" height="26" viewBox="0 0 34 44" aria-hidden="true">
-        <rect x="2" y="2" width="3" height="40" fill="#202124"/>
-        <path d="M5 3 L32 10 L5 19 Z" fill="#d93025"/>
-      </svg>
-      <span><span class="red">Red</span>Flag</span>
-    </a>
-    <nav class="topnav" aria-label="Page">
-      <a href="#checker">Checker</a>
-      <a href="#samples">Samples</a>
-      <a href="#how">How it works</a>
-      <a href="#limits">Limitations</a>
-    </nav>
-    <span class="privacy-pill">Runs 100% in your browser</span>
-  </div>
-</div>
+<body>
+<div class="topbar"><div class="topbar-inner">
+  <a class="wordmark" href="#" aria-label="RedFlag home">
+    <svg width="20" height="26" viewBox="0 0 34 44" aria-hidden="true"><rect x="2" y="2" width="3" height="40" fill="#202124"/><path d="M5 3 L32 10 L5 19 Z" fill="#d1242f"/></svg>
+    <span><span class="red">Red</span>Flag</span>
+  </a>
+  <span class="privacy">Runs 100% in your browser</span>
+</div></div>
 
 <div class="wrap">
   <header class="hero">
-    <h1>Paste the message.<br>See the <span class="red">scam tactics</span> inside it.</h1>
-    <p>Got a suspicious crypto message? Paste it below and get a <strong>0–100 risk score</strong>,
-    with every scam phrase highlighted and explained in plain English.
-    A sample is already loaded so you can see how it works. Nothing you paste leaves this page.</p>
+    <h1>Paste the message. See the <span class="red">scam tactics</span> inside it.</h1>
+    <p>A 0–100 risk score and a tactic-by-tactic breakdown. Nothing you paste leaves this page.</p>
   </header>
 
-  <main id="checker">
+  <main>
     <div class="grid">
+      <section class="card verdict-card" aria-labelledby="verdict-h">
+        <h2 id="verdict-h" hidden>Security check</h2>
+        <div id="result" aria-live="polite"></div>
+      </section>
+
       <section class="card" aria-labelledby="input-h">
-        <h2 id="input-h"><span class="step">1</span> The message</h2>
-        <label class="field" for="input">Paste the suspicious message, exactly as you received it:</label>
-        <textarea id="input" placeholder="e.g. Congratulations! You have been selected to claim free tokens. Connect your wallet and enter your seed phrase to validate before it expires..." spellcheck="false"></textarea>
+        <h2 id="input-h">The message</h2>
+        <textarea id="input" placeholder="Paste the suspicious message, exactly as you received it..." spellcheck="false" aria-label="Suspicious message"></textarea>
         <div class="meta"><span id="char-count">0 characters</span><span>Nothing is uploaded</span></div>
         <div class="actions">
           <button type="button" class="btn-primary" id="analyze-btn">Check this message</button>
           <button type="button" class="btn-text" id="clear-btn">Clear</button>
           <button type="button" class="btn-text" id="copy-btn" disabled>Copy summary</button>
         </div>
-        <p class="hint">Tip: press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to check. The text never leaves your device.</p>
-
-        <div class="samples" id="samples">
-          <h3>Try a sample message</h3>
-          <p class="sub">Each one is invented for this demo — tap to check it instantly.</p>
-          <div class="sample-list" id="sample-list"></div>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="verdict-h">
-        <h2 id="verdict-h"><span class="step">2</span> Security check</h2>
-        <div id="result" aria-live="polite">
-          <div class="verdict-empty">Your result will appear here.<br>Paste a message, or pick a sample to see how it works.</div>
-        </div>
       </section>
     </div>
 
-    <section class="section" id="evidence-section" hidden>
-      <h2><span class="step">3</span> The evidence, in their own words</h2>
-      <div class="highlight-box" id="highlight-box"></div>
-      <div class="legend">
-        <span class="l-crit">Critical tactic</span>
-        <span class="l-high">Strong tactic</span>
-        <span class="l-med">Pressure tactic</span>
+    <div class="samples">
+      <h3>Try a sample</h3>
+      <div class="sample-list" id="sample-list"></div>
+    </div>
+
+    <section class="card chart-card" id="chart-section" aria-labelledby="chart-h">
+      <div class="chart-head">
+        <h2 id="chart-h">Tactic breakdown</h2>
+        <p>18 categories checked · bar length = points added</p>
       </div>
+      <div class="chart" id="chart"></div>
     </section>
 
-    <section class="section" id="flags-section" hidden>
-      <h2><span class="step">4</span> Why each flag matters</h2>
-      <div id="flags-box"></div>
-    </section>
+    <details class="fold" id="evidence-fold">
+      <summary>Evidence and what to do next</summary>
+      <div class="fold-body">
+        <h3>Their own words, highlighted</h3>
+        <div class="highlight-box" id="highlight-box"></div>
+        <div class="legend"><span>Critical tactic</span><span>Strong tactic</span><span>Pressure tactic</span></div>
+        <h3>Why each flag matters</h3>
+        <div id="flags-box"></div>
+        <div class="next"><h3>What to do next</h3><ul id="next-list"></ul></div>
+      </div>
+    </details>
 
     <div class="notes">
-      <div class="note" id="how">
-        <h3>How it works</h3>
-        <p>Eighteen rule categories — seed-phrase requests, wallet-drainer signing,
-        withdrawal-unlock fees, fake jobs, lookalike links and more — each with a weight.
-        Matches are highlighted in the original text so you can judge for yourself,
-        not just trust a number.</p>
-      </div>
-      <div class="note" id="limits">
-        <h3>What it is not</h3>
-        <p>This is a transparent heuristic checker, not AI magic and not a guarantee.
-        A low score means &ldquo;no known tactics found&rdquo;, not &ldquo;safe&rdquo;. Scammers reword
-        things; when money is involved, verify through official channels you found yourself.</p>
-      </div>
-      <div class="note">
-        <h3>Private by design</h3>
-        <p>The analysis runs entirely in your browser. There is no server, no account
-        and no analytics. You can save this page and use it offline — the message you
-        paste is seen by nobody but you.</p>
-      </div>
+      <div class="note"><h3>How it works</h3><p>Eighteen weighted rule categories. Every match is highlighted in the original text, so you judge the evidence, not just a number.</p></div>
+      <div class="note"><h3>What it is not</h3><p>A transparent heuristic checker, not AI and not a guarantee. A low score means no known tactics found, not &ldquo;safe&rdquo;.</p></div>
+      <div class="note"><h3>Private by design</h3><p>No server, no account, no analytics. Save this page and it works offline.</p></div>
     </div>
   </main>
 
-  <footer>
-    <span>RedFlag · Built for HackOdisha 6.0</span>
-    <span>Heuristic checker — not financial advice</span>
-  </footer>
+  <footer><span>RedFlag · Built for HackOdisha 6.0</span><span>Heuristic checker — not financial advice</span></footer>
 </div>
 
 <script>
@@ -765,31 +644,57 @@ var SAMPLES = [
 ];
 
 /* ============================================================
-   UI
+   UI — presentation only. Engine above is unchanged.
    ============================================================ */
+var SHORT = {
+  "seed": ["Seed phrase / private key request", "No legit service ever asks. Whoever has it owns the wallet."],
+  "returns": ["Guaranteed or unrealistic returns", "Real investments cannot promise profit."],
+  "drainer": ["Wallet-drainer signing request", "\u201CValidate / sign to verify\u201D pages steal approvals."],
+  "payfirst": ["Pay first, get paid later", "A small payment to release a prize that does not exist."],
+  "withdrawal-fee": ["Fee or tax to release your funds", "The fee is the product; the balance is fiction."],
+  "doubling": ["Giveaway doubling", "Nobody doubles money sent to an address."],
+  "wallet": ["Pressure to connect wallet", "\u201CConnect to claim\u201D usually means sign and lose funds."],
+  "airdrop": ["Free money you never entered for", "Cold-DM prizes are mass-sent bait."],
+  "recovery": ["Crypto recovery offer", "Transactions cannot be reversed by an \u201Cagent\u201D."],
+  "remote-access": ["Remote access / sideloaded app", "Real support never needs control of your device."],
+  "fake-job": ["Fake job / paid tasks", "Real jobs never ask you to deposit to earn."],
+  "impersonation": ["Claims to be official support", "Real support does not DM you first."],
+  "link": ["Suspicious link", "Shorteners and lookalike domains hide the destination."],
+  "urgency": ["Urgency and deadlines", "Countdowns exist to stop you thinking."],
+  "offplatform": ["Move to a private chat", "Removes moderation, reporting and witnesses."],
+  "account-threat": ["Account or legal threats", "Panic pushes people to fake login pages."],
+  "pig-butchering": ["A \u201Cmentor\u201D for your trades", "Trust first, then a fake trading platform."],
+  "secrecy": ["Keep it secret", "Secrecy isolates you from a second opinion."]
+};
+var VERDICT_LINE = {
+  high: "Do not reply, do not tap links, do not connect a wallet.",
+  med: "Verify independently before acting, especially with money or logins.",
+  low0: "No known tactics here. That is not a guarantee of safety.",
+  low: "One weak signal only. Check the sender before trusting any follow-up."
+};
+
 var input = document.getElementById("input");
 var result = document.getElementById("result");
 var copyBtn = document.getElementById("copy-btn");
 var lastSummary = "";
+var countTimer = null;
 
 function escapeHtml(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-
 function highlight(text, matches) {
   var out = "", pos = 0;
   matches.forEach(function (m) {
-    if (m.start < pos) return; /* skip overlaps, first (highest weight) wins */
+    if (m.start < pos) return;
     out += escapeHtml(text.slice(pos, m.start));
-    out += '<mark class="sev-' + m.rule.severity + '" title="' +
-           escapeHtml(m.rule.label) + '">' + escapeHtml(text.slice(m.start, m.end)) + "</mark>";
+    out += '<mark class="sev-' + m.rule.severity + '" title="' + escapeHtml(m.rule.label) + '">' +
+           escapeHtml(text.slice(m.start, m.end)) + "</mark>";
     pos = m.end;
   });
   out += escapeHtml(text.slice(pos));
   return out;
 }
-
 function nextSteps(flags, score) {
   var steps = [];
   flags.forEach(function (f) { if (steps.indexOf(f.rule.next) === -1) steps.push(f.rule.next); });
@@ -803,78 +708,98 @@ function nextSteps(flags, score) {
   }
   return steps.slice(0, 5);
 }
+function countUp(el, target) {
+  if (countTimer) cancelAnimationFrame(countTimer);
+  var start = null, dur = 900;
+  function frame(ts) {
+    if (!start) start = ts;
+    var p = Math.min(1, (ts - start) / dur);
+    var eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * eased);
+    if (p < 1) countTimer = requestAnimationFrame(frame);
+  }
+  countTimer = requestAnimationFrame(frame);
+  setTimeout(function () { if (countTimer) cancelAnimationFrame(countTimer); el.textContent = target; }, dur + 150);
+}
 
 function runCheck() {
   var text = input.value.trim();
   if (!text) {
-    result.innerHTML = '<div class="verdict-empty">Paste a message first — or pick one of the samples to see how RedFlag works.</div>';
-    document.getElementById("evidence-section").hidden = true;
-    document.getElementById("flags-section").hidden = true;
+    result.innerHTML = '<div class="verdict-empty">Paste a message, or pick a sample.</div>';
+    document.getElementById("chart").innerHTML = "";
+    document.getElementById("highlight-box").innerHTML = "";
+    document.getElementById("flags-box").innerHTML = "";
+    document.getElementById("next-list").innerHTML = "";
     copyBtn.disabled = true;
     input.focus();
     return;
   }
-
   var r = analyze(text);
   var v = verdictFor(r.score);
   var steps = nextSteps(r.flags, r.score);
-  var circumference = 2 * Math.PI * 54;
-  var offset = circumference * (1 - r.score / 100);
+  var C = 2 * Math.PI * 104;
+  var line = r.score === 0 ? VERDICT_LINE.low0 : VERDICT_LINE[v.band];
 
   result.innerHTML =
-    '<div class="fade-in">' +
-      '<div class="score-flex">' +
-        '<div class="ring-wrap" role="img" aria-label="Risk score ' + r.score + ' out of 100">' +
-          '<svg width="132" height="132" viewBox="0 0 132 132">' +
-            '<circle class="ring-bg" cx="66" cy="66" r="54"></circle>' +
-            '<circle class="ring-fg stroke-' + v.band + '" id="ring-fg" cx="66" cy="66" r="54" ' +
-              'stroke-dasharray="' + circumference.toFixed(1) + '" stroke-dashoffset="' + circumference.toFixed(1) + '"></circle>' +
-          "</svg>" +
-          '<div class="ring-center"><span class="ring-score band-' + v.band + '">' + r.score +
-            '</span><span class="ring-of">out of 100</span></div>' +
-        "</div>" +
-        "<div>" +
-          '<div class="verdict-word band-' + v.band + '">' + v.word + "</div>" +
-          '<p class="flag-count">' + r.flags.length + (r.flags.length === 1 ? " tactic" : " tactics") +
-            " found · " + r.matches.length + (r.matches.length === 1 ? " phrase" : " phrases") + " highlighted below</p>" +
-        "</div>" +
-      "</div>" +
-      '<p class="verdict-text">' + v.text + "</p>" +
-      '<div class="next"><h3>What to do next</h3><ul>' +
-        steps.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("") +
-      "</ul></div>" +
-    "</div>";
+    '<div class="ring-wrap" role="img" aria-label="Risk score ' + r.score + ' out of 100">' +
+      '<svg width="240" height="240" viewBox="0 0 240 240">' +
+        '<circle class="ring-bg" cx="120" cy="120" r="104"></circle>' +
+        '<circle class="ring-fg stroke-' + v.band + '" id="ring-fg" cx="120" cy="120" r="104" ' +
+          'stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"></circle>' +
+      "</svg>" +
+      '<div class="ring-center"><span class="ring-score band-' + v.band + '" id="ring-score">0</span>' +
+      '<span class="ring-of">out of 100</span></div>' +
+    "</div>" +
+    '<div class="verdict-word band-' + v.band + '">' + v.word + "</div>" +
+    '<p class="verdict-line">' + line + "</p>" +
+    '<p class="flag-count">' + r.flags.length + (r.flags.length === 1 ? " tactic" : " tactics") +
+      " found · " + r.matches.length + (r.matches.length === 1 ? " phrase" : " phrases") + " highlighted</p>";
 
   requestAnimationFrame(function () {
     var ring = document.getElementById("ring-fg");
-    if (ring) ring.style.strokeDashoffset = offset.toFixed(1);
+    if (ring) ring.style.strokeDashoffset = (C * (1 - r.score / 100)).toFixed(1);
+    countUp(document.getElementById("ring-score"), r.score);
+    document.querySelectorAll(".bar-fill").forEach(function (b) {
+      b.style.width = b.getAttribute("data-w") + "%";
+    });
   });
 
-  var evidence = document.getElementById("evidence-section");
-  evidence.hidden = false;
-  document.getElementById("highlight-box").innerHTML = highlight(text, r.matches);
+  var byId = {};
+  r.flags.forEach(function (f) { byId[f.rule.id] = f; });
+  var maxPts = 35;
+  document.getElementById("chart").innerHTML = RULES.map(function (rule) {
+    var f = byId[rule.id];
+    var s = SHORT[rule.id] || [rule.label, ""];
+    if (!f) {
+      return '<div class="bar-row miss"><span class="bar-label">' + escapeHtml(s[0]) +
+        '</span><span class="bar-pts">0</span><div class="bar-track"></div></div>';
+    }
+    var w = Math.max(4, Math.round(f.points / maxPts * 100));
+    return '<div class="bar-row"><span class="bar-label">' + escapeHtml(s[0]) +
+      '</span><span class="bar-pts">+' + f.points + '</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-' + rule.severity + '" data-w="' + w + '"></div></div>' +
+      '<p class="bar-why">' + escapeHtml(s[1]) + "</p></div>";
+  }).join("");
 
-  var flagsSection = document.getElementById("flags-section");
-  flagsSection.hidden = false;
+  document.getElementById("highlight-box").innerHTML = highlight(text, r.matches);
   var flagsBox = document.getElementById("flags-box");
   if (!r.flags.length) {
-    flagsBox.innerHTML = '<div class="no-flags"><strong>No red flags.</strong> None of the eighteen tactic categories matched this message. Remember: absence of known tactics is not proof of safety.</div>';
+    flagsBox.innerHTML = '<p><strong>No red flags.</strong> None of the eighteen categories matched. Absence of known tactics is not proof of safety.</p>';
   } else {
-    flagsBox.innerHTML = '<div class="flags">' + r.flags.map(function (f) {
+    flagsBox.innerHTML = r.flags.map(function (f) {
       var phrases = [];
       f.matches.forEach(function (m) { if (phrases.indexOf(m.text) === -1) phrases.push(m.text); });
-      return '<article class="flag">' +
-        '<div class="flag-head"><h3>' + escapeHtml(f.rule.label) + '</h3>' +
-        '<span class="weight">+' + f.points + " pts</span></div>" +
+      return '<article class="flag"><div class="flag-head"><h4>' + escapeHtml(f.rule.label) +
+        '</h4><span class="weight">+' + f.points + " pts</span></div>" +
         "<p>" + escapeHtml(f.rule.why) + "</p>" +
-        (f.details || []).map(function (d) {
-          return '<p class="detail">' + escapeHtml(d) + "</p>";
-        }).join("") +
+        (f.details || []).map(function (d) { return "<p>" + escapeHtml(d) + "</p>"; }).join("") +
         '<div class="chips">' + phrases.map(function (p) {
           return '<span class="chip">&ldquo;' + escapeHtml(p) + "&rdquo;</span>";
         }).join("") + "</div></article>";
-    }).join("") + "</div>";
+    }).join("");
   }
+  document.getElementById("next-list").innerHTML =
+    steps.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("");
 
   lastSummary = "RedFlag check: " + r.score + "/100 — " + v.word + ".\n" +
     (r.flags.length
@@ -889,11 +814,8 @@ document.getElementById("analyze-btn").addEventListener("click", runCheck);
 document.getElementById("clear-btn").addEventListener("click", function () {
   input.value = "";
   updateCount();
-  result.innerHTML = '<div class="verdict-empty">Your result will appear here.<br>Paste a message, or pick a sample to see how it works.</div>';
-  document.getElementById("evidence-section").hidden = true;
-  document.getElementById("flags-section").hidden = true;
-  copyBtn.disabled = true;
-  input.focus();
+  setActive(null);
+  runCheck();
 });
 copyBtn.addEventListener("click", function () {
   function done() { copyBtn.textContent = "Copied"; setTimeout(function () { copyBtn.textContent = "Copy summary"; }, 1800); }
@@ -919,27 +841,33 @@ input.addEventListener("input", updateCount);
 
 var sampleList = document.getElementById("sample-list");
 var LEVEL_TAG = { high: "High risk", med: "Caution", low: "Looks legit" };
+var sampleBtns = [];
+function setActive(btn) {
+  sampleBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+}
 SAMPLES.forEach(function (s) {
   var b = document.createElement("button");
   b.type = "button";
   b.className = "sample-row";
   b.innerHTML =
-    '<span class="avatar av-' + s.level + '" aria-hidden="true">' + escapeHtml(s.name.charAt(0)) + "</span>" +
-    '<span class="sample-main"><span class="sample-name">Sample: ' + escapeHtml(s.name) + "</span>" +
+    '<span class="sample-main"><span class="sample-name">' + escapeHtml(s.name) + "</span>" +
     '<span class="sample-snippet">' + escapeHtml(s.text) + "</span></span>" +
-    '<span class="sample-tag tag-' + s.level + '">' + LEVEL_TAG[s.level] + "</span>";
+    '<span class="sample-tag tag tag-' + s.level + '">' + LEVEL_TAG[s.level] + "</span>";
   b.addEventListener("click", function () {
     input.value = s.text;
     updateCount();
+    setActive(b);
     runCheck();
-    document.getElementById("verdict-h").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
+  sampleBtns.push(b);
   sampleList.appendChild(b);
 });
 // Preload the first sample so the verdict is visible on arrival.
 input.value = SAMPLES[0].text;
 updateCount();
+setActive(sampleBtns[0]);
 runCheck();
+
 </script>
 </body>
 </html>
