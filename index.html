@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedFlag — Crypto Scam Message Checker</title>
+<meta name="description" content="Paste a suspicious crypto message and see exactly which phrases look like a scam, and why. Runs entirely in your browser.">
+<style>
+  :root{
+    --bg:#ffffff;
+    --bg-soft:#f8f9fa;
+    --ink:#202124;
+    --ink-soft:#3c4043;
+    --muted:#5f6368;
+    --line:#dadce0;
+    --primary:#1a73e8;
+    --primary-dark:#1765cc;
+    --primary-soft:#e8f0fe;
+    --red:#d93025;
+    --red-soft:#fce8e6;
+    --amber:#b06000;
+    --amber-soft:#fef7e0;
+    --green:#137333;
+    --green-soft:#e6f4ea;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(60,64,67,.15),0 1px 6px rgba(60,64,67,.1);
+    --shadow-lg:0 2px 6px rgba(60,64,67,.15),0 8px 28px rgba(60,64,67,.14);
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--primary);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{max-width:1120px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:28px}
+  .wordmark{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+  .wordmark:hover{text-decoration:none}
+  .wordmark .red{color:var(--red)}
+  .topnav{display:flex;gap:22px;margin-left:auto;font-size:14px}
+  .topnav a{color:var(--ink-soft)}
+  .topnav a:hover{color:var(--ink);text-decoration:none}
+  .privacy-pill{
+    font-size:12px;font-weight:500;color:var(--green);background:var(--green-soft);
+    border-radius:999px;padding:5px 12px;white-space:nowrap;
+  }
+  @media (max-width:680px){.topnav{display:none}.privacy-pill{margin-left:auto}}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px 80px}
+
+  /* ---------- Hero ---------- */
+  .hero{text-align:center;padding:56px 0 36px;max-width:760px;margin:0 auto}
+  .hero h1{font-size:clamp(36px,6vw,56px);font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+  .hero h1 .red{color:var(--red)}
+  .hero p{font-size:18px;color:var(--muted);margin:18px auto 0;max-width:640px}
+  .hero p strong{color:var(--ink-soft)}
+
+  /* ---------- Cards / layout ---------- */
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
+  .card h2,.section h2{font-size:15px;font-weight:600;margin:0 0 16px;display:flex;align-items:center;gap:10px}
+  .step{
+    display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    border-radius:50%;background:var(--primary-soft);color:var(--primary);
+    font-size:13px;font-weight:700;flex:0 0 auto;
+  }
+  label.field{display:block;font-size:14px;color:var(--ink-soft);margin-bottom:8px}
+  textarea{
+    width:100%;min-height:200px;resize:vertical;background:#fff;
+    border:1px solid var(--line);border-radius:12px;padding:16px;
+    font:15px/1.6 var(--sans);color:var(--ink);transition:border-color .15s,box-shadow .15s;
+  }
+  textarea:hover{border-color:#bdc1c6}
+  textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  textarea::placeholder{color:#80868b}
+  .meta{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+  button{font:500 15px var(--sans);cursor:pointer;border-radius:999px;padding:11px 24px;border:1px solid transparent;transition:background .15s,box-shadow .15s}
+  button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow)}
+  .btn-primary:hover{background:var(--primary-dark);box-shadow:var(--shadow-lg)}
+  .btn-text{background:transparent;color:var(--primary);padding:11px 14px}
+  .btn-text:hover{background:var(--primary-soft)}
+  .btn-text:disabled{color:#9aa0a6;cursor:default;background:transparent}
+  .hint{font-size:13px;color:var(--muted);margin-top:14px}
+  kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;padding:1px 5px;border-radius:4px;background:var(--bg-soft)}
+
+  /* ---------- Samples as message list ---------- */
+  .samples{margin-top:28px}
+  .samples h3{font-size:14px;font-weight:600;margin:0 0 4px}
+  .samples .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .sample-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .sample-row{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:#fff;border:none;border-bottom:1px solid #eef0f2;border-radius:0;
+    padding:12px 16px;font-size:14px;color:var(--ink);
+  }
+  .sample-row:last-child{border-bottom:none}
+  .sample-row:hover{background:var(--bg-soft)}
+  .avatar{
+    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:600;color:#fff;
+  }
+  .av-high{background:#c5221f}.av-med{background:#e37400}.av-low{background:#188038}
+  .sample-main{flex:1;min-width:0}
+  .sample-name{font-weight:500;display:block}
+  .sample-snippet{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sample-tag{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .tag-high{color:var(--red)}.tag-med{color:var(--amber)}.tag-low{color:var(--green)}
+
+  /* ---------- Verdict / security panel ---------- */
+  .verdict-empty{color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:12px;padding:36px 24px;text-align:center;background:var(--bg-soft)}
+  .score-flex{display:flex;gap:24px;align-items:center}
+  .ring-wrap{position:relative;width:132px;height:132px;flex:0 0 auto}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:#e8eaed;stroke-width:11}
+  .ring-fg{fill:none;stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-score{font-size:40px;font-weight:600;line-height:1}
+  .ring-of{font-size:12px;color:var(--muted);margin-top:2px}
+  .band-high{color:var(--red)} .band-med{color:var(--amber)} .band-low{color:var(--green)}
+  .stroke-high{stroke:var(--red)} .stroke-med{stroke:#f29900} .stroke-low{stroke:#188038}
+  .verdict-word{font-size:22px;font-weight:600;line-height:1.25}
+  .flag-count{font-size:13px;color:var(--muted);margin-top:6px}
+  .verdict-text{color:var(--ink-soft);margin:18px 0 0;font-size:15px}
+  .verdict-text strong{color:var(--ink)}
+  .next{margin-top:24px;border-top:1px solid #eef0f2;padding-top:20px}
+  .next h3{font-size:15px;font-weight:600;margin:0 0 12px}
+  .next ul{margin:0;padding:0;list-style:none}
+  .next li{padding:8px 0 8px 34px;position:relative;font-size:14px;color:var(--ink-soft);border-bottom:1px solid #f1f3f4}
+  .next li:last-child{border-bottom:none}
+  .next li::before{
+    content:"";position:absolute;left:2px;top:11px;width:18px;height:18px;border-radius:50%;
+    background:var(--green-soft);
+  }
+  .next li::after{
+    content:"";position:absolute;left:8px;top:15px;width:5px;height:9px;
+    border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(42deg);
+  }
+
+  /* ---------- Evidence & flags ---------- */
+  .section{margin-top:40px}
+  .highlight-box{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:24px 28px;font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;
+  }
+  mark{padding:1px 4px;border-radius:4px;color:inherit}
+  mark.sev-critical{background:#f6c9c5;box-shadow:inset 0 -2px 0 var(--red)}
+  mark.sev-high{background:var(--red-soft);box-shadow:inset 0 -2px 0 #e5736b}
+  mark.sev-med{background:var(--amber-soft);box-shadow:inset 0 -2px 0 #f2b84b}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .legend .l-crit::before{background:#f6c9c5;box-shadow:inset 0 -2px 0 var(--red)}
+  .legend .l-high::before{background:var(--red-soft);box-shadow:inset 0 -2px 0 #e5736b}
+  .legend .l-med::before{background:var(--amber-soft);box-shadow:inset 0 -2px 0 #f2b84b}
+
+  .flags{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .flag{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
+  .flag-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .flag h3{font-size:16px;font-weight:600;margin:0;line-height:1.35}
+  .weight{font-size:12px;font-weight:600;color:var(--red);background:var(--red-soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .flag p{margin:8px 0 12px;font-size:14px;color:var(--ink-soft)}
+  .flag .detail{font-size:13px;color:var(--ink-soft);background:var(--bg-soft);border-radius:8px;padding:8px 12px;margin:0 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-family:var(--mono);font-size:12px;background:var(--bg-soft);border:1px solid var(--line);padding:3px 9px;border-radius:999px;word-break:break-all}
+  .no-flags{border:1px solid #ceead6;background:var(--green-soft);border-radius:var(--radius);padding:20px 24px;font-size:15px;color:var(--ink-soft)}
+  .no-flags strong{color:var(--green)}
+
+  /* ---------- Notes / footer ---------- */
+  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+  .note{background:var(--bg-soft);border:1px solid #eef0f2;border-radius:var(--radius);padding:24px}
+  .note h3{font-size:16px;font-weight:600;margin:0 0 8px}
+  .note p{margin:0;font-size:14px;color:var(--ink-soft)}
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+  .fade-in{animation:fade .4s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .flags{grid-template-columns:1fr}
+    .notes{grid-template-columns:1fr}
+    .card{padding:22px 20px}
+    .score-flex{flex-direction:column;text-align:center}
+    .hero{padding:40px 0 28px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="#" aria-label="RedFlag home">
+      <svg width="20" height="26" viewBox="0 0 34 44" aria-hidden="true">
+        <rect x="2" y="2" width="3" height="40" fill="#202124"/>
+        <path d="M5 3 L32 10 L5 19 Z" fill="#d93025"/>
+      </svg>
+      <span><span class="red">Red</span>Flag</span>
+    </a>
+    <nav class="topnav" aria-label="Page">
+      <a href="#checker">Checker</a>
+      <a href="#samples">Samples</a>
+      <a href="#how">How it works</a>
+      <a href="#limits">Limitations</a>
+    </nav>
+    <span class="privacy-pill">Runs 100% in your browser</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <h1>Paste the message.<br>See the <span class="red">scam tactics</span> inside it.</h1>
+    <p>Crypto scams rarely announce themselves — they borrow urgency, authority and greed,
+    one phrase at a time. RedFlag marks <strong>exactly which phrases match known scam
+    tactics</strong> and explains each one in plain English. Nothing you paste leaves this page.</p>
+  </header>
+
+  <main id="checker">
+    <div class="grid">
+      <section class="card" aria-labelledby="input-h">
+        <h2 id="input-h"><span class="step">1</span> The message</h2>
+        <label class="field" for="input">Paste the suspicious message, exactly as you received it:</label>
+        <textarea id="input" placeholder="e.g. Congratulations! You have been selected to claim free tokens. Connect your wallet and enter your seed phrase to validate before it expires..." spellcheck="false"></textarea>
+        <div class="meta"><span id="char-count">0 characters</span><span>Nothing is uploaded</span></div>
+        <div class="actions">
+          <button type="button" class="btn-primary" id="analyze-btn">Check this message</button>
+          <button type="button" class="btn-text" id="clear-btn">Clear</button>
+          <button type="button" class="btn-text" id="copy-btn" disabled>Copy summary</button>
+        </div>
+        <p class="hint">Tip: press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to check. The text never leaves your device.</p>
+
+        <div class="samples" id="samples">
+          <h3>Try a sample message</h3>
+          <p class="sub">Each one is invented for this demo — tap to check it instantly.</p>
+          <div class="sample-list" id="sample-list"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="verdict-h">
+        <h2 id="verdict-h"><span class="step">2</span> Security check</h2>
+        <div id="result" aria-live="polite">
+          <div class="verdict-empty">Your result will appear here.<br>Paste a message, or pick a sample to see how it works.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="section" id="evidence-section" hidden>
+      <h2><span class="step">3</span> The evidence, in their own words</h2>
+      <div class="highlight-box" id="highlight-box"></div>
+      <div class="legend">
+        <span class="l-crit">Critical tactic</span>
+        <span class="l-high">Strong tactic</span>
+        <span class="l-med">Pressure tactic</span>
+      </div>
+    </section>
+
+    <section class="section" id="flags-section" hidden>
+      <h2><span class="step">4</span> Why each flag matters</h2>
+      <div id="flags-box"></div>
+    </section>
+
+    <div class="notes">
+      <div class="note" id="how">
+        <h3>How it works</h3>
+        <p>Eighteen rule categories — seed-phrase requests, wallet-drainer signing,
+        withdrawal-unlock fees, fake jobs, lookalike links and more — each with a weight.
+        Matches are highlighted in the original text so you can judge for yourself,
+        not just trust a number.</p>
+      </div>
+      <div class="note" id="limits">
+        <h3>What it is not</h3>
+        <p>This is a transparent heuristic checker, not AI magic and not a guarantee.
+        A low score means &ldquo;no known tactics found&rdquo;, not &ldquo;safe&rdquo;. Scammers reword
+        things; when money is involved, verify through official channels you found yourself.</p>
+      </div>
+      <div class="note">
+        <h3>Private by design</h3>
+        <p>The analysis runs entirely in your browser. There is no server, no account
+        and no analytics. You can save this page and use it offline — the message you
+        paste is seen by nobody but you.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>RedFlag · Built for HackOdisha 6.0</span>
+    <span>Heuristic checker — not financial advice</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   RedFlag scoring engine
+   Transparent rules: each category has patterns, a weight,
+   and a plain-English explanation. A category counts once,
+   plus a small bonus for repeat matches (capped).
+   ============================================================ */
+
+var RULES = [
+  {
+    id: "seed",
+    label: "Asks for your seed phrase or private key",
+    weight: 35,
+    severity: "critical",
+    why: "No legitimate service ever needs your seed phrase or private key. Anyone who has it owns your wallet, permanently.",
+    next: "Never type your seed phrase or private key into any site, form or chat. If you already did, move your funds to a brand-new wallet now.",
+    patterns: [
+      /secret recovery phrase/i, /seed ?phrase/i, /recovery phrase/i, /private key/i, /mnemonic/i,
+      /(?:12|24)[\s-]?word(?: phrase)?/i, /secret phrase/i, /backup phrase/i
+    ]
+  },
+  {
+    id: "returns",
+    label: "Guaranteed or unrealistic returns",
+    weight: 25,
+    severity: "critical",
+    why: "Real investments cannot promise profit. \u201CGuaranteed\u201D or fixed daily returns are the core bait of Ponzi and pig-butchering scams.",
+    next: "Treat any guaranteed return as a lie until proven otherwise. Ask yourself where the profit is supposed to come from.",
+    patterns: [
+      /guaranteed (profit|return|income|earnings)/i, /risk[\s-]?free/i,
+      /double your (money|crypto|bitcoin|btc|eth|sol|investment)/i,
+      /\d{2,4}\s?%\s*(profit|return|roi|daily|weekly|monthly)/i,
+      /(earn|make)\s*\$?\d[\d,]*\s*(per|a|\/)\s*(day|week)/i,
+      /100%\s*(profit|guaranteed|safe)/i,
+      /\b\d+(?:\.\d+)?\s?%\s*(daily|per day|a day|every day)\b/i,
+      /\bapy\s*(?:of\s*)?(?:[5-9]\d|\d{3,4})\s?%/i,
+      /\b(?:[5-9]\d|\d{3,4})\s?%\s*apy\b/i,
+      /passive income[^.!?]{0,50}\b(guaranteed|daily|per day|deposit|send|invest now|just invest)\b/i,
+      /\b(guaranteed|daily|per day|deposit|send|invest now)\b[^.!?]{0,50}passive income/i
+    ]
+  },
+  {
+    id: "drainer",
+    label: "Wallet-drainer signing request",
+    weight: 22,
+    severity: "critical",
+    why: "\u201CValidate / sync / rectify your wallet\u201D and \u201Csign to verify\u201D pages exist to make you sign a permit or approval that lets a stranger move your tokens.",
+    next: "Never sign a message or approval just to \u201Cverify\u201D, \u201Csync\u201D or \u201Cclaim\u201D. Real services do not need a signature to prove a wallet is yours.",
+    patterns: [
+      /(validate|sync|rectify|migrate|restore|repair) your wallet/i,
+      /wallet (validation|rectification|migration|sync)/i,
+      /sign (this|the|a)? ?(message|transaction|permit)? ?to (verify|claim|validate|unlock|confirm ownership)/i,
+      /claim by signing/i, /sign to (verify|claim)/i,
+      /(approve|grant) (unlimited|token) (access|approval|allowance)/i,
+      /permit (signature|approval) (required|needed)/i
+    ]
+  },
+  {
+    id: "payfirst",
+    label: "Pay first, get paid later",
+    weight: 20,
+    severity: "high",
+    why: "Scams often ask for a small payment before releasing a bigger prize that does not exist.",
+    next: "Do not send crypto to \u201Cunlock\u201D, \u201Cactivate\u201D or \u201Cverify\u201D anything. Legitimate prizes never charge the winner first.",
+    patterns: [
+      /send\s+[\d.]+\s*(btc|eth|sol|usdt|bnb|matic)?\b[^.!?]{0,50}\b(receive|get back|double|claim)/i,
+      /pay\s+(a\s+)?(small\s+)?(fee|deposit)\s+(to|before)/i,
+      /deposit\s+(first|to\s+(unlock|claim|activate))/i,
+      /gas fee to (claim|unlock|receive)/i
+    ]
+  },
+  {
+    id: "withdrawal-fee",
+    label: "Pay a fee or tax to release your own funds",
+    weight: 20,
+    severity: "high",
+    why: "Fake platforms let your balance grow, then demand a \u201Cwithdrawal tax\u201D, \u201Cactivation fee\u201D or minimum deposit before you can take money out. The fee is the product; the balance is fiction.",
+    next: "Never pay to withdraw your own money. A real exchange deducts fees from the withdrawal itself — it never asks for a separate payment first.",
+    patterns: [
+      /(withdrawal|withdraw)\s+(tax|fee|charge)/i,
+      /pay\s+(the\s+|a\s+|small\s+)?(tax|fee|gas|activation fee)[^.!?]{0,40}\b(withdraw|release|unlock|access your (funds|balance|money))/i,
+      /(activation|unlock|release|processing)\s+fee/i,
+      /minimum deposit[^.!?]{0,40}\b(withdraw|withdrawal)/i,
+      /deposit[^.!?]{0,40}\b(before|to)\b[^.!?]{0,25}\b(withdraw|withdrawal)/i,
+      /fee to (release|unlock) your (funds|balance|money|profits?)/i
+    ]
+  },
+  {
+    id: "doubling",
+    label: "Giveaway doubling: send some, get more back",
+    weight: 20,
+    severity: "high",
+    why: "No celebrity, CEO or project doubles money sent to an address. These \u201Cgiveaways\u201D keep whatever arrives and send nothing back.",
+    next: "Never send crypto expecting more in return, whoever the message claims to be. Check the person's real verified account — the giveaway will not be there.",
+    patterns: [
+      /send\s+[\d.]+\s*(btc|eth|sol|usdt)?\b[^.!?]{0,40}\b(get|receive)\s+(double|2x|twice|\d+\s?x)/i,
+      /doubling (event|giveaway|your)/i,
+      /(elon|musk|ceo|founder|official) (giveaway|is giving away)/i,
+      /giving away\s+[\d,]+\s*(btc|eth|sol|usdt)/i,
+      /send (any amount|whatever you)[^.!?]{0,40}(double|back)/i
+    ]
+  },
+  {
+    id: "wallet",
+    label: "Pressure to connect your wallet",
+    weight: 18,
+    severity: "high",
+    why: "\u201CConnect to claim\u201D pages usually ask you to sign a transaction that drains your funds.",
+    next: "Do not connect your wallet to links from messages. If you must interact, use a fresh empty wallet and read every signature request.",
+    patterns: [
+      /connect your wallet/i, /link your wallet/i, /connect (to|and) claim/i
+    ]
+  },
+  {
+    id: "airdrop",
+    label: "Free money, airdrop or prize you never entered",
+    weight: 18,
+    severity: "high",
+    why: "Unsolicited \u201Cyou won\u201D and free-token claims are mass-sent bait. Real airdrops do not arrive by cold DM with a claim link.",
+    next: "Check airdrops only on the project's official site, which you navigate to yourself — never via a message link.",
+    patterns: [
+      /free (airdrop|tokens?|crypto|eth|sol|btc|nft)/i, /claim your (free|airdrop|reward|prize|tokens?)/i,
+      /you (have been|'ve been) selected/i, /congratulations.{0,40}(won|winner|selected|claim)/i,
+      /you won/i, /airdrop (claim|event|is live)/i
+    ]
+  },
+  {
+    id: "recovery",
+    label: "Offers to recover lost or stolen crypto",
+    weight: 18,
+    severity: "high",
+    why: "Blockchain transactions cannot be reversed by a \u201Crecovery agent\u201D. These services target people who just lost money and charge them a second time.",
+    next: "Nobody can hack your funds back. Report the original theft to the platform and police, and ignore anyone who contacts you offering recovery for a fee.",
+    patterns: [
+      /recover your (lost|stolen|scammed) (funds|crypto|money|bitcoin|usdt|wallet)/i,
+      /(fund|asset|crypto|wallet) recovery (service|agent|expert|team)/i,
+      /we (can|will) (recover|get back|hack back)/i,
+      /hacker for hire/i, /hire (a\s+)?hacker/i,
+      /lost (your )?(funds|money|crypto)\?[^.!?]{0,40}(recover|help you get)/i
+    ]
+  },
+  {
+    id: "remote-access",
+    label: "Remote access, screen sharing or sideloaded app",
+    weight: 18,
+    severity: "high",
+    why: "Real support never needs control of your device. AnyDesk, screen shares, QR \u201Cverification\u201D and APK files outside app stores hand the scammer your accounts directly.",
+    next: "Never install remote-access tools, share your screen, scan a login QR code, or sideload an APK because a message told you to.",
+    patterns: [
+      /anydesk/i, /teamviewer/i, /share your screen/i, /screen ?share/i,
+      /install (this|the) (apk|app) (from|via)/i, /download (the|this) apk/i,
+      /scan (this|the) qr code to (verify|log ?in|confirm|activate)/i,
+      /remote (access|desktop|support session)/i
+    ]
+  },
+  {
+    id: "fake-job",
+    label: "Fake job or paid-task scheme",
+    weight: 16,
+    severity: "high",
+    why: "\u201CLike videos and earn\u201D task jobs pay small amounts first, then require prepaid \u201Ccommission tasks\u201D or top-ups that grow until you cannot withdraw.",
+    next: "A real job never asks you to deposit your own money to earn. If tasks require topping up a balance, walk away — however small the first payment was.",
+    patterns: [
+      /like (videos|posts|products) and earn/i, /earn (money|commission) (by )?(liking|rating|reviewing)/i,
+      /prepaid tasks?/i, /(daily|simple|easy) tasks?[^.!?]{0,40}\b(earn|commission|income)/i,
+      /top ?up[^.!?]{0,40}\b(commission|tasks?|unlock)/i,
+      /recharge[^.!?]{0,40}\b(tasks?|commission|withdraw)/i,
+      /part[\s-]?time job[^.!?]{0,60}\b(deposit|top ?up|prepaid|commission tasks?)/i
+    ]
+  },
+  {
+    id: "impersonation",
+    label: "Claims to be official support or an admin",
+    weight: 15,
+    severity: "high",
+    why: "Real support teams do not DM you first about account problems. Scammers copy names, logos and \u201Cverified admin\u201D titles.",
+    next: "Contact support only through the official app or website. Ignore anyone who messages you first claiming to be support.",
+    patterns: [
+      /official support/i, /support team (here|has|detected)/i, /this is (the\s+)?(official\s+)?support/i,
+      /i'?m (an?\s+)?(admin|moderator|support)/i, /verified admin/i,
+      /customer (support|service) (team|agent)/i, /security team (has|detected)/i
+    ]
+  },
+  {
+    id: "link",
+    label: "Suspicious link",
+    weight: 14,
+    severity: "med",
+    why: "Shortened links and lookalike domains hide where you are really going. RedFlag checks the actual address, not just that a link exists.",
+    next: "Do not tap the link. Type the official address yourself, or find it through the project's verified account.",
+    patterns: [],
+    urlCheck: true
+  },
+  {
+    id: "urgency",
+    label: "Urgency and artificial deadlines",
+    weight: 12,
+    severity: "med",
+    why: "Countdowns and \u201Conly a few spots left\u201D exist to stop you thinking. A real opportunity survives a night of sleep.",
+    next: "Slow down on purpose. Wait an hour, then re-read the message. Scams hate delays.",
+    patterns: [
+      /act now/i, /limited (time|spots|offer)/i, /expires? in/i, /last chance/i,
+      /only \d+ (spots|slots|places) (left|remaining)/i, /hurry/i,
+      /within \d+\s*(hours?|minutes?|hrs?)/i, /don'?t miss (out|this)/i, /offer ends/i
+    ]
+  },
+  {
+    id: "offplatform",
+    label: "Wants to move to a private chat",
+    weight: 10,
+    severity: "med",
+    why: "Moving you to Telegram or WhatsApp removes moderation, reporting tools and witnesses. It is where the real pitch happens.",
+    next: "Keep conversations on the platform where they started. Refuse to move to a private channel with a stranger.",
+    patterns: [
+      /(move|continue|chat|talk|message me|dm me|contact me).{0,25}(telegram|whatsapp|signal)/i,
+      /(telegram|whatsapp)\s*[:@]/i, /private (chat|channel|group)/i
+    ]
+  },
+  {
+    id: "account-threat",
+    label: "Threatens your account, or legal action",
+    weight: 10,
+    severity: "med",
+    why: "\u201CVerify now or lose your account\u201D — sometimes dressed up with police or legal threats — panics people into fake login pages that steal credentials.",
+    next: "Open the official app yourself and check for any real alert there. Never log in through a message link, and remember police do not settle cases by chat message.",
+    patterns: [
+      /account (will be|has been) (suspended|locked|closed|frozen|restricted|deleted|terminated)/i,
+      /unusual activity/i, /verify your (account|identity) (now|immediately|within)/i,
+      /suspicious (login|activity) (detected|attempt)/i,
+      /final warning/i, /legal action (will|against)/i,
+      /(police|law enforcement) (will|has|have) (be )?(notified|involved|contact)/i,
+      /permanently (deleted|closed|suspended)/i
+    ]
+  },
+  {
+    id: "pig-butchering",
+    label: "A \u201Cmentor\u201D who will guide your trades",
+    weight: 10,
+    severity: "med",
+    why: "Pig-butchering scams build trust first — a friendly mentor, teacher or new romantic contact who gradually steers you to a fake trading platform. Alone this proves nothing; combined with returns or deposits it is a classic pattern.",
+    next: "Be wary of anyone you met online who steers you toward investing, however friendly. Never trade on a platform a stranger introduced.",
+    patterns: [
+      /(my\s+)?(mentor|teacher|analyst) (will|can) (guide|teach|help) you (to )?(trade|invest|earn)/i,
+      /follow (my|the) (mentor|teacher)('s)? (signals|trades|guidance)/i,
+      /(uncle|aunt|friend|relative) works? (at|for) (the\s+)?(exchange|binance|coinbase)/i,
+      /insider (trading )?(signals|information|tips)/i,
+      /(i|we) (will|can) teach you (how to )?(trade|invest) (crypto|forex)/i
+    ]
+  },
+  {
+    id: "secrecy",
+    label: "Asks you to keep it secret",
+    weight: 8,
+    severity: "med",
+    why: "Secrecy isolates you from people who would spot the scam. Legitimate offers do not fear a second opinion.",
+    next: "Show the message to someone you trust before doing anything. Secrecy is itself a red flag.",
+    patterns: [
+      /don'?t tell (anyone|anybody)/i, /keep (this|it) (secret|between us|confidential)/i,
+      /delete this (chat|message|conversation)/i, /nobody (else )?knows/i
+    ]
+  }
+];
+
+/* ---------- URL analysis ----------
+   Parse every link in the text and explain the specific problem:
+   shortener, raw IP address, punycode, a brand name embedded in a
+   lookalike domain, or a disposable TLD paired with bait words. */
+var SHORTENERS = ["bit.ly","tinyurl.com","t.co","t.ly","rb.gy","cutt.ly","shorturl.at","is.gd","v.gd","ow.ly","rebrand.ly","bl.ink","s.id","shorte.st","adf.ly"];
+var BRANDS = {
+  "binance":"binance.com", "coinbase":"coinbase.com", "metamask":"metamask.io",
+  "trustwallet":"trustwallet.com", "ledger":"ledger.com", "trezor":"trezor.io",
+  "kraken":"kraken.com", "bybit":"bybit.com", "okx":"okx.com", "kucoin":"kucoin.com",
+  "phantom":"phantom.app", "uniswap":"uniswap.org", "opensea":"opensea.io",
+  "paypal":"paypal.com", "telegram":"telegram.org"
+};
+var BAIT_TLDS = ["xyz","top","click","icu","live","online","site","fun","buzz","rest","quest","bond","sbs","cfd"];
+var BAIT_WORDS = ["claim","verify","secure","validate","airdrop","bonus","reward","login","support","wallet","free","gift","prize"];
+
+function analyzeUrls(text, rule) {
+  var found = [];
+  var re = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\b[a-z0-9][a-z0-9-]*\.[a-z]{2,}(?:\/[^\s<>"']*)?)/gi;
+  var m;
+  while ((m = re.exec(text)) !== null) {
+    var raw = m[0].replace(/[.,;:!?)\]]+$/, "");
+    var host = raw.replace(/^https?:\/\//i, "").replace(/^www\./i, "")
+                  .split(/[\/?#]/)[0].split("@").pop().split(":")[0].toLowerCase();
+    if (!host || host.indexOf(".") === -1) continue;
+    var problems = [];
+
+    if (host === "t.me")
+      problems.push("\u201Ct.me\u201D is Telegram's link domain — anyone can create a channel or bot there, so check the exact channel name rather than trusting the link itself.");
+    else if (SHORTENERS.indexOf(host) !== -1)
+      problems.push("\u201C" + host + "\u201D is a link shortener — the real destination is hidden until you tap.");
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host))
+      problems.push("The link points to a raw IP address (" + host + ") instead of a named website, a common way to dodge domain blocklists.");
+    if (host.indexOf("xn--") !== -1)
+      problems.push("The domain uses punycode (\u201Cxn--\u2026\u201D), which can disguise lookalike characters to imitate a real brand.");
+    if (raw.indexOf("@") !== -1 && /^https?:\/\//i.test(raw))
+      problems.push("The link contains an \u201C@\u201D, which can make a fake address look like it belongs to a trusted site.");
+
+    var labels = host.split(".");
+    var registrable = labels.slice(-2).join(".");
+    var tld = labels[labels.length - 1];
+    for (var brand in BRANDS) {
+      if (host.indexOf(brand) !== -1 && registrable !== BRANDS[brand] &&
+          host !== BRANDS[brand] && !host.endsWith("." + BRANDS[brand])) {
+        problems.push("The domain borrows the name \u201C" + brand + "\u201D but is not " +
+          BRANDS[brand] + " — a lookalike built to be misread at a glance.");
+        break;
+      }
+    }
+    if (BAIT_TLDS.indexOf(tld) !== -1) {
+      var bait = BAIT_WORDS.filter(function (w) { return host.indexOf(w) !== -1; });
+      if (bait.length)
+        problems.push("A disposable \u201C." + tld + "\u201D domain combined with bait words (" +
+          bait.join(", ") + ") — throwaway domains like this are registered in bulk for scam pages.");
+    }
+
+    if (problems.length) {
+      found.push({
+        start: m.index, end: m.index + raw.length, text: raw, rule: rule,
+        detail: problems.join(" ")
+      });
+    }
+    if (m.index === re.lastIndex) re.lastIndex++;
+  }
+  return found;
+}
+
+/* A match right after "never / not / no / won't ask" is a safety
+   statement, not a tactic — e.g. "We will never ask for your seed phrase." */
+var NEGATION = /\b(never|not|no|won'?t|will not|don'?t|do not|isn'?t|aren'?t)\b[^.!?\n]{0,40}$/i;
+
+/* Drop matches that overlap an earlier/longer match in the same list,
+   so variant patterns ("secret recovery phrase" + "recovery phrase")
+   count as one piece of evidence, not two. */
+function dedupeOverlaps(found) {
+  var sorted = found.slice().sort(function (a, b) {
+    return a.start - b.start || (b.end - b.start) - (a.end - a.start);
+  });
+  var kept = [];
+  sorted.forEach(function (m) {
+    var overlaps = kept.some(function (k) { return m.start < k.end && k.start < m.end; });
+    if (!overlaps) kept.push(m);
+  });
+  return kept;
+}
+
+function analyze(text) {
+  var flags = [];
+  var matches = [];
+  var byRule = {};
+
+  RULES.forEach(function (rule) {
+    var found = [];
+    if (rule.urlCheck) {
+      found = analyzeUrls(text, rule);
+    } else {
+      rule.patterns.forEach(function (pattern) {
+        var re = new RegExp(pattern.source, "gi");
+        var m;
+        while ((m = re.exec(text)) !== null) {
+          var before = text.slice(Math.max(0, m.index - 60), m.index);
+          if (!NEGATION.test(before)) {
+            found.push({ start: m.index, end: m.index + m[0].length, text: m[0], rule: rule });
+          }
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      });
+    }
+    byRule[rule.id] = dedupeOverlaps(found);
+  });
+
+  /* One act, one count: "pay a fee to withdraw" is the withdrawal-fee
+     tactic, not also pay-first. Withdrawal-fee takes precedence —
+     drop pay-first matches that overlap it or carry withdraw/unlock
+     wording of their own. */
+  if (byRule["withdrawal-fee"].length && byRule["payfirst"].length) {
+    byRule["payfirst"] = byRule["payfirst"].filter(function (m) {
+      if (/withdraw|unlock|release|activation/i.test(m.text)) return false;
+      return !byRule["withdrawal-fee"].some(function (w) {
+        return m.start < w.end && w.start < m.end;
+      });
+    });
+  }
+
+  RULES.forEach(function (rule) {
+    var found = byRule[rule.id];
+    if (found.length) {
+      var bonus = Math.min((found.length - 1) * 2, 6);
+      var details = [];
+      found.forEach(function (f) { if (f.detail && details.indexOf(f.detail) === -1) details.push(f.detail); });
+      flags.push({ rule: rule, matches: found, points: rule.weight + bonus, details: details });
+      matches = matches.concat(found);
+    }
+  });
+
+  var raw = flags.reduce(function (sum, f) { return sum + f.points; }, 0);
+  var score = Math.min(100, raw);
+  flags.sort(function (a, b) { return b.points - a.points; });
+  matches.sort(function (a, b) { return a.start - b.start || b.rule.weight - a.rule.weight; });
+
+  return { score: score, flags: flags, matches: matches };
+}
+
+function verdictFor(score) {
+  if (score >= 70) return { band: "high", word: "Almost certainly a scam",
+    text: "This message stacks several classic scam tactics at once. <strong>Do not reply, do not tap links, do not connect a wallet.</strong> Block and report the sender." };
+  if (score >= 40) return { band: "high", word: "High risk — treat as a scam",
+    text: "Strong scam tactics are present. Unless you can verify the sender through a channel you found yourself, <strong>assume it is fraudulent</strong>." };
+  if (score >= 15) return { band: "med", word: "Caution — pressure tactics found",
+    text: "Nothing here proves fraud on its own, but the message uses tactics scammers rely on. <strong>Verify independently before acting</strong>, especially if money or logins are involved." };
+  if (score > 0) return { band: "low", word: "Low risk — weak signal only",
+    text: "Only a weak signal matched — for example a link whose destination or owner cannot be verified from the message alone. That is <strong>not proof of a scam</strong>, but check the exact channel, domain or sender before trusting any follow-up that asks for money or wallet access." };
+  return { band: "low", word: "No known tactics found",
+    text: "This reads like an ordinary message. That is not a guarantee of safety — it only means none of the tactics RedFlag knows about appear here. Stay alert if the conversation later turns to money, links or wallet access." };
+}
+
+/* ============================================================
+   Samples (invented for this demo, labelled as samples in UI)
+   ============================================================ */
+var SAMPLES = [
+  {
+    name: "Airdrop claim",
+    level: "high",
+    text: "Congratulations! You have been selected to claim your free airdrop of 2,500 tokens. To receive your reward, connect your wallet and enter your seed phrase to validate ownership. Hurry — this claim expires in 2 hours and unclaimed tokens will be burned. Claim here: https://claim-bonus-drop.xyz"
+  },
+  {
+    name: "Investment DM",
+    level: "high",
+    text: "Hi friend, I help people grow their crypto with guaranteed profit. My last group made 300% return in one week, completely risk-free. Send 0.5 SOL to my trading wallet and receive 1.5 SOL back within 24 hours. Only 3 spots left this month. Message me on Telegram to start, and don't tell anyone about this method."
+  },
+  {
+    name: "Validate your wallet",
+    level: "high",
+    text: "Dear user, your wallet was flagged during our security upgrade. Please validate your wallet and sign to verify ownership within 24 hours, or your assets will be frozen. Start here: https://metamask-validate.top/sync"
+  },
+  {
+    name: "Withdrawal fee",
+    level: "high",
+    text: "Good news — your trading balance is now 4,820 USDT and ready for withdrawal. Before release, please pay the withdrawal tax of 150 USDT to our finance wallet. This activation fee must be paid separately and cannot be deducted from your balance. Final warning: pay within 24 hours or your withdrawal will be cancelled and your account will be frozen."
+  },
+  {
+    name: "Fake job tasks",
+    level: "med",
+    text: "Part-time job opportunity: like videos and earn commission from your phone, 30 minutes a day. Your first tasks are free. Later you top up a small amount to unlock higher commission tasks. Daily salary paid to your wallet."
+  },
+  {
+    name: "Fake support",
+    level: "med",
+    text: "Hello, this is the official support team. We detected unusual activity on your account. Please verify your account to avoid restrictions, and our agent will guide you through the next steps."
+  },
+  {
+    name: "Community announcement",
+    level: "low",
+    text: "Reminder: our community call is this Thursday at 7pm UTC in the Discord events channel. Agenda: roadmap update, treasury report and open Q&A. As always, we will never ask for your seed phrase or private key, and there is nothing to claim or pay for. See you there!"
+  },
+  {
+    name: "Message from a friend",
+    level: "low",
+    text: "Hey, are we still on for lunch tomorrow? I found that noodle place near the station you mentioned. Also I finally moved my savings into a hardware wallet like you suggested — took ten minutes. Let me know what time suits you."
+  }
+];
+
+/* ============================================================
+   UI
+   ============================================================ */
+var input = document.getElementById("input");
+var result = document.getElementById("result");
+var copyBtn = document.getElementById("copy-btn");
+var lastSummary = "";
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function highlight(text, matches) {
+  var out = "", pos = 0;
+  matches.forEach(function (m) {
+    if (m.start < pos) return; /* skip overlaps, first (highest weight) wins */
+    out += escapeHtml(text.slice(pos, m.start));
+    out += '<mark class="sev-' + m.rule.severity + '" title="' +
+           escapeHtml(m.rule.label) + '">' + escapeHtml(text.slice(m.start, m.end)) + "</mark>";
+    pos = m.end;
+  });
+  out += escapeHtml(text.slice(pos));
+  return out;
+}
+
+function nextSteps(flags, score) {
+  var steps = [];
+  flags.forEach(function (f) { if (steps.indexOf(f.rule.next) === -1) steps.push(f.rule.next); });
+  if (score >= 15) {
+    steps.push("Block and report the sender on the platform where the message arrived.");
+    steps.push("If you already sent money or signed something, act fast: move remaining funds to a new wallet and revoke token approvals.");
+  } else if (score > 0) {
+    steps.push("Verify the sender through an official channel you navigate to yourself before trusting any follow-up.");
+  } else {
+    steps.push("No action needed. If the conversation later asks for money, links or wallet access, check that message here too.");
+  }
+  return steps.slice(0, 5);
+}
+
+function runCheck() {
+  var text = input.value.trim();
+  if (!text) {
+    result.innerHTML = '<div class="verdict-empty">Paste a message first — or pick one of the samples to see how RedFlag works.</div>';
+    document.getElementById("evidence-section").hidden = true;
+    document.getElementById("flags-section").hidden = true;
+    copyBtn.disabled = true;
+    input.focus();
+    return;
+  }
+
+  var r = analyze(text);
+  var v = verdictFor(r.score);
+  var steps = nextSteps(r.flags, r.score);
+  var circumference = 2 * Math.PI * 54;
+  var offset = circumference * (1 - r.score / 100);
+
+  result.innerHTML =
+    '<div class="fade-in">' +
+      '<div class="score-flex">' +
+        '<div class="ring-wrap" role="img" aria-label="Risk score ' + r.score + ' out of 100">' +
+          '<svg width="132" height="132" viewBox="0 0 132 132">' +
+            '<circle class="ring-bg" cx="66" cy="66" r="54"></circle>' +
+            '<circle class="ring-fg stroke-' + v.band + '" id="ring-fg" cx="66" cy="66" r="54" ' +
+              'stroke-dasharray="' + circumference.toFixed(1) + '" stroke-dashoffset="' + circumference.toFixed(1) + '"></circle>' +
+          "</svg>" +
+          '<div class="ring-center"><span class="ring-score band-' + v.band + '">' + r.score +
+            '</span><span class="ring-of">out of 100</span></div>' +
+        "</div>" +
+        "<div>" +
+          '<div class="verdict-word band-' + v.band + '">' + v.word + "</div>" +
+          '<p class="flag-count">' + r.flags.length + (r.flags.length === 1 ? " tactic" : " tactics") +
+            " found · " + r.matches.length + (r.matches.length === 1 ? " phrase" : " phrases") + " highlighted below</p>" +
+        "</div>" +
+      "</div>" +
+      '<p class="verdict-text">' + v.text + "</p>" +
+      '<div class="next"><h3>What to do next</h3><ul>' +
+        steps.map(function (s) { return "<li>" + escapeHtml(s) + "</li>"; }).join("") +
+      "</ul></div>" +
+    "</div>";
+
+  requestAnimationFrame(function () {
+    var ring = document.getElementById("ring-fg");
+    if (ring) ring.style.strokeDashoffset = offset.toFixed(1);
+  });
+
+  var evidence = document.getElementById("evidence-section");
+  evidence.hidden = false;
+  document.getElementById("highlight-box").innerHTML = highlight(text, r.matches);
+
+  var flagsSection = document.getElementById("flags-section");
+  flagsSection.hidden = false;
+  var flagsBox = document.getElementById("flags-box");
+  if (!r.flags.length) {
+    flagsBox.innerHTML = '<div class="no-flags"><strong>No red flags.</strong> None of the eighteen tactic categories matched this message. Remember: absence of known tactics is not proof of safety.</div>';
+  } else {
+    flagsBox.innerHTML = '<div class="flags">' + r.flags.map(function (f) {
+      var phrases = [];
+      f.matches.forEach(function (m) { if (phrases.indexOf(m.text) === -1) phrases.push(m.text); });
+      return '<article class="flag">' +
+        '<div class="flag-head"><h3>' + escapeHtml(f.rule.label) + '</h3>' +
+        '<span class="weight">+' + f.points + " pts</span></div>" +
+        "<p>" + escapeHtml(f.rule.why) + "</p>" +
+        (f.details || []).map(function (d) {
+          return '<p class="detail">' + escapeHtml(d) + "</p>";
+        }).join("") +
+        '<div class="chips">' + phrases.map(function (p) {
+          return '<span class="chip">&ldquo;' + escapeHtml(p) + "&rdquo;</span>";
+        }).join("") + "</div></article>";
+    }).join("") + "</div>";
+  }
+
+  lastSummary = "RedFlag check: " + r.score + "/100 — " + v.word + ".\n" +
+    (r.flags.length
+      ? "Tactics found: " + r.flags.map(function (f) { return f.rule.label; }).join("; ") + ".\n"
+      : "No known scam tactics found.\n") +
+    "Checked locally with RedFlag (heuristic checker, not a guarantee).";
+  copyBtn.disabled = false;
+  copyBtn.textContent = "Copy summary";
+}
+
+document.getElementById("analyze-btn").addEventListener("click", runCheck);
+document.getElementById("clear-btn").addEventListener("click", function () {
+  input.value = "";
+  updateCount();
+  result.innerHTML = '<div class="verdict-empty">Your result will appear here.<br>Paste a message, or pick a sample to see how it works.</div>';
+  document.getElementById("evidence-section").hidden = true;
+  document.getElementById("flags-section").hidden = true;
+  copyBtn.disabled = true;
+  input.focus();
+});
+copyBtn.addEventListener("click", function () {
+  function done() { copyBtn.textContent = "Copied"; setTimeout(function () { copyBtn.textContent = "Copy summary"; }, 1800); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastSummary).then(done, function () { fallbackCopy(); done(); });
+  } else { fallbackCopy(); done(); }
+  function fallbackCopy() {
+    var ta = document.createElement("textarea");
+    ta.value = lastSummary;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+});
+input.addEventListener("keydown", function (e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runCheck();
+});
+function updateCount() {
+  document.getElementById("char-count").textContent = input.value.length + " characters";
+}
+input.addEventListener("input", updateCount);
+
+var sampleList = document.getElementById("sample-list");
+var LEVEL_TAG = { high: "High risk", med: "Caution", low: "Looks legit" };
+SAMPLES.forEach(function (s) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "sample-row";
+  b.innerHTML =
+    '<span class="avatar av-' + s.level + '" aria-hidden="true">' + escapeHtml(s.name.charAt(0)) + "</span>" +
+    '<span class="sample-main"><span class="sample-name">Sample: ' + escapeHtml(s.name) + "</span>" +
+    '<span class="sample-snippet">' + escapeHtml(s.text) + "</span></span>" +
+    '<span class="sample-tag tag-' + s.level + '">' + LEVEL_TAG[s.level] + "</span>";
+  b.addEventListener("click", function () {
+    input.value = s.text;
+    updateCount();
+    runCheck();
+    document.getElementById("verdict-h").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  sampleList.appendChild(b);
+});
+</script>
+</body>
+</html>
